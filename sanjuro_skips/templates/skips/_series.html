@@ -1,0 +1,40 @@
+{% from "_macros.html" import csrf %}
+{# A slot on a series' edit page (`series_edit`): whether it's looked in, and the season on screen's marks. #}
+<section class="se-panel" aria-labelledby="se-skips" id="skips">
+  <header><div><h2 id="se-skips">Intros and credits</h2><p>Where each episode’s opening titles and end credits are, so players can skip them. Turn it off for shows with no titles to skip, like game shows.</p></div></header>
+  <form method="post" action="{{ url_for('skips.series_switch', series_id=series.id) }}" class="skips-switch-row">
+    {{ csrf() }}
+    <input type="hidden" name="next" value="{{ here }}#skips">
+    <input type="hidden" name="skips" value="{{ '0' if skips.on else '1' }}">
+    <span>{{ 'Looked for in this series.' if skips.on else 'Not looked for in this series.' }}</span>
+    <button type="submit" class="md-btn small">{{ 'Turn off' if skips.on else 'Turn on' }}</button>
+  </form>
+  {% if skips.rows %}
+    <div class="skips-season">
+      <span><b>{{ 'Season ' ~ season if season else 'No season' }}</b>
+        <span class="md-muted">· Intro in {{ skips.intro }} of {{ skips.rows | length }} · Credits in {{ skips.credits }} of {{ skips.rows | length }}{% if skips.job and skips.job.state == 'queued' %} · waiting in the queue{% elif skips.job and skips.job.state == 'running' %} · being checked now{% elif skips.job and skips.job.finished_at %} · checked {{ skips.job.finished_at | local('when') }}{% endif %}</span></span>
+      {% if skips.on %}
+        <form method="post" action="{{ url_for('skips.again', series_id=series.id, season_no=season) }}">
+          {{ csrf() }}
+          <input type="hidden" name="next" value="{{ here }}#skips">
+          <button type="submit" class="md-btn small">Find again</button>
+        </form>
+      {% endif %}
+    </div>
+    <div class="md-scroll">
+      <table class="md-table">
+        <thead><tr><th>Episode</th><th>Intro</th><th>Credits from</th><th>Found by</th></tr></thead>
+        <tbody>
+          {% for video, m in skips.rows %}
+            <tr>
+              <td><a class="md-link" href="{{ url_for('manage.video_edit', video_id=video.id) }}#skips">{% if video.episode_no %}E{{ '%02d' % video.episode_no }} · {% endif %}{{ video.title }}</a></td>
+              <td class="num">{% if m and m.intro_start_s is not none %}{{ m.intro_start_s | clock }} – {{ m.intro_end_s | clock }}{% elif m %}<span class="md-muted">None</span>{% else %}<span class="md-muted">—</span>{% endif %}</td>
+              <td class="num">{% if m and m.credits_start_s is not none %}{{ m.credits_start_s | clock }}{% elif m %}<span class="md-muted">None</span>{% else %}<span class="md-muted">—</span>{% endif %}</td>
+              <td>{% if not m %}<span class="md-muted">Not checked yet</span>{% elif m.intro_source == 'hand' or m.credits_source == 'hand' %}<span class="skips-hand">Set by hand</span>{% else %}<span class="md-muted">{% if m.intro_source == 'audio' %}Audio, {{ m.intro_votes }} agree{% endif %}{% if m.intro_source and m.credits_source %} · {% endif %}{% if m.credits_source == 'audio' %}end theme{% elif m.credits_source == 'dark' %}dark ending{% endif %}{% if not m.intro_source and not m.credits_source %}Nothing found{% endif %}</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</section>

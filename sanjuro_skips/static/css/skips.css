@@ -1,0 +1,12 @@
+/* Intros and credits on a video's edit page and a series' edit page (templates/skips/_video.html, _series.html). */
+.skips-form { display: grid; gap: 12px; }
+.skips-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.skips-row legend { padding: 0; margin-bottom: 4px; font-weight: 700; }
+.skips-row label { display: grid; gap: 2px; color: var(--muted); font-size: .8rem; }
+.skips-row .md-muted { flex-basis: 100%; margin: 0; }
+.skips-time { width: 6.5em; min-height: 44px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.skips-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.skips-actions .md-btn, .skips-actions .md-link { min-height: 44px; }
+.skips-switch-row, .skips-season { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; }
+.skips-hand { padding: 1px 8px; border-radius: 999px; background: #fdf0dd; color: #8a5a12; font-size: .8rem; font-weight: 700; }
+:root[data-theme="dark"] .skips-hand { background: #3a2c14; color: #f3cf8f; }

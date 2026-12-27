@@ -1,0 +1,28 @@
+{% from "_macros.html" import csrf %}
+{# A slot on an episode's edit page (`video_edit`): its intro and credits, which an editor can set by hand. #}
+  <div class="ed-card" id="skips">
+    <h2>Intro and credits</h2>
+    <form method="post" action="{{ url_for('skips.video', video_id=video.id) }}" class="skips-form">
+      {{ csrf() }}
+      <fieldset class="skips-row">
+        <legend>Intro</legend>
+        <label>Starts<input class="inp skips-time" name="intro_start" inputmode="numeric" placeholder="m:ss" value="{{ skips.intro_start_s | clock if skips and skips.intro_start_s is not none else '' }}"></label>
+        <label>Ends<input class="inp skips-time" name="intro_end" inputmode="numeric" placeholder="m:ss" value="{{ skips.intro_end_s | clock if skips and skips.intro_end_s is not none else '' }}"></label>
+        <p class="md-muted">{% if not skips or not skips.checked_at and skips.intro_source != 'hand' %}Not checked yet.{% elif skips.intro_source == 'hand' %}{{ 'Set by hand' if skips.intro_start_s is not none else 'No intro, set by hand' }}.{% elif skips.intro_start_s is not none %}Found: {{ skips.intro_votes }} other episode{{ '' if skips.intro_votes == 1 else 's' }} agree.{% else %}None found.{% endif %}
+          {% if skips and skips.intro_end_s is not none and video.visible %}<a class="md-link" href="{{ url_for('browse.watch', video_id=video.id, t=skips.intro_end_s | int) }}">Watch from {{ skips.intro_end_s | clock }}</a>{% endif %}</p>
+      </fieldset>
+      <fieldset class="skips-row">
+        <legend>Credits</legend>
+        <label>Start<input class="inp skips-time" name="credits_start" inputmode="numeric" placeholder="m:ss" value="{{ skips.credits_start_s | clock if skips and skips.credits_start_s is not none else '' }}"></label>
+        <p class="md-muted">{% if not skips or not skips.checked_at and skips.credits_source != 'hand' %}Not checked yet.{% elif skips.credits_source == 'hand' %}{{ 'Set by hand' if skips.credits_start_s is not none else 'No credits, set by hand' }}.{% elif skips.credits_source == 'audio' %}Found: the end theme.{% elif skips.credits_source == 'dark' %}Found: the dark ending.{% else %}None found.{% endif %}
+          {% if skips and skips.credits_start_s is not none and video.visible %}<a class="md-link" href="{{ url_for('browse.watch', video_id=video.id, t=skips.credits_start_s | int) }}">Watch from {{ skips.credits_start_s | clock }}</a>{% endif %}</p>
+      </fieldset>
+      <div class="skips-actions">
+        <button type="submit" class="md-btn small primary" name="action" value="save">Save</button>
+        <button type="submit" class="md-btn small" name="action" value="again">Find again</button>
+        <button type="submit" class="md-link" name="action" value="no_intro">No intro</button>
+        <button type="submit" class="md-link" name="action" value="no_credits">No credits</button>
+      </div>
+      <p class="md-muted">Times you save are kept when the season is checked again. Find again drops the ones that were found and checks the season first.</p>
+    </form>
+  </div>

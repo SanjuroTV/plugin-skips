@@ -1,0 +1,26 @@
+{#- Intros & credits → Settings (admins). Every size: one column of panels. -#}
+{% extends "layout.html" %}
+{% from "_macros.html" import page_head, page_tabs %}
+
+{% block title %}Intros & credits{% endblock %}
+
+{% block main %}
+  <main class="library adm pl">
+    {{ page_head("Intros & credits", "Find each episode’s opening titles and end credits, so players can skip them.") }}
+    {{ page_tabs([(url_for('skips.queue'), 'Queue', false), (url_for('skips.settings'), 'Settings', true)], 'Intros & credits') }}
+    {% if not available %}
+      <p class="md-notice"><b>This server can’t look for them:</b> its ffmpeg can’t make audio fingerprints (Chromaprint). The container’s can.</p>
+    {% elif not nightly %}
+      <p class="md-notice"><b>This server runs no background jobs</b> (<code>SANJURO_NIGHTLY</code> is off, as under <code>bin/dev</code>), so nothing is checked by itself. <code>flask plugins run skips</code> takes one turn of the queue, in the hours <b>Background tasks</b> allows.</p>
+    {% endif %}
+
+    <section class="adm-panel" aria-labelledby="when-h">
+      <header><div>
+        <h2 id="when-h">When it runs</h2>
+        <p class="adm-sub">In the server’s nightly window, {{ window }}{% if config.idle %}, and during the day while nobody is watching{% endif %}, at low priority. Every season is queued once when it’s turned on; after that, new episodes and what people watch keep the queue up to date.</p>
+      </div></header>
+      <p><a href="{{ url_for('admin.plugins_page') }}#schedule">Change it in Plugins › Manage</a></p>
+    </section>
+
+  </main>
+{% endblock %}
