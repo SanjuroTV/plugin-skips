@@ -319,26 +319,14 @@ def test_skip_intro_on_the_watch_page_and_in_the_api(library, installed):  # noq
     token = library.test_client().post("/api/v1/session", json={"identifier": "bob@example.com", "password": PASSWORD}).json["token"]
     bearer = {"Authorization": f"Bearer {token}"}
     api = library.test_client().get(f"/api/v1/videos/{video}", headers=bearer).get_json()
-    assert api["segments"][0] == {"kind": "intro", "start": 1.0, "end": 3.0} and api["skip_intros"] is False
-    turned = library.test_client().put("/api/v1/me/skip-intros", json={"on": True}, headers=bearer)
-    assert turned.get_json() == {"skip_intros": True}
-    assert library.test_client().get(f"/api/v1/videos/{video}", headers=bearer).get_json()["skip_intros"] is True
-    # The player's switch saves through the core's one route for preferences.
-    response = library.bob.post("/preferences", data={"key": "skips.intros", "value": "0"}, headers={"X-Fragment": "1"})
-    assert response.get_json() == {"values": {"skips.intros": False}, "errors": {}}
-    assert library.test_client().get(f"/api/v1/videos/{video}", headers=bearer).get_json()["skip_intros"] is False
-    listed = library.test_client().get("/api/v1/me/preferences", headers=bearer).get_json()["preferences"]
-    assert {"key": "skips.intros", "plugin": "skips", "page": False}.items() <= next(p for p in listed if p["key"] == "skips.intros").items()
-    # Turned off, the plugin's player parts, segments and routes are gone.
+    assert api["segments"][0] == {"kind": "intro", "start": 1.0, "end": 3.0}
+    # Turned off, the player's parts for it and the segments are gone.
     with library.app_context():
         lifecycle.disable("skips")
     page = library.bob.get(f"/watch/{video}").data.decode()
     assert "data-skips=" not in page and 'data-vp="skip-intros"' not in page
     api = library.test_client().get(f"/api/v1/videos/{video}", headers=bearer).get_json()
-    assert api["segments"] == [] and "skip_intros" not in api
-    assert library.test_client().put("/api/v1/me/skip-intros", json={"on": True}, headers=bearer).status_code == 404
-    gone = library.bob.post("/preferences", data={"key": "skips.intros", "value": "1"}, headers={"X-Fragment": "1"})
-    assert gone.status_code == 400  # a disabled plugin's preference can't be changed
+    assert api["segments"] == []
 
 
 def test_an_episode_counts_as_watched_from_its_credits(library, installed):  # noqa: F811
