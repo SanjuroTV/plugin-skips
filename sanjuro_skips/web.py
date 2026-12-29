@@ -1,14 +1,12 @@
-"""Intros & credits' pages: its Settings, Find again, the marks set by hand on a video's edit page, the switch and
-marks on a series' edit page (both slots), and the "Skip intros" preference (the player saves it through the
-core's `POST /preferences`; the API's shorthand is here). Its
-queue's page, its line on Plugins › Manage and the worker are the core's (`plugin_api.queue`); this describes its
-jobs for them.
+"""Intros & credits' pages: its Settings, Find again, the marks set by hand on a video's edit page, and the switch and
+marks on a series' edit page (both slots). Its queue's page, its line on Plugins › Manage and the worker are the core's
+(`plugin_api.queue`); this describes its jobs for them.
 
 Setting marks by hand needs `library.edit`; Find again `library.scan`; Settings are admins'. Reads: the settings by
 primary key; a season's job by subject; the series shown by primary key `IN (...)`.
 """
 
-from flask import Blueprint, abort, current_app, flash, jsonify, redirect, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, request, url_for
 from sqlalchemy import select
 
 from sanjuro.plugin_api.models import MediaFile, Series, Video
@@ -20,8 +18,6 @@ from . import config as skips_config, ctx, marks as skip_marks, queue, signals, 
 from .models import SkipSeries
 
 bp = Blueprint("skips", __name__, template_folder="templates")
-# The profile's "Skip intros" preference (`ctx.prefs`; declared in the manifest, `skips.intros`).
-INTROS = "intros"
 
 
 def describe(ctx_, db, jobs):
@@ -242,42 +238,3 @@ def settings():
         available=worker.available(),
         nightly=bool(current_app.config.get("NIGHTLY")),
     )
-
-
-# The watch page, and the profile's "Skip intros"
-
-
-def skip_intros(db, profile_id):
-    return bool(ctx().prefs.get(db, profile_id, INTROS, False))
-
-
-def set_skip_intros(profile_id, on):
-    with ctx().write() as db:
-        ctx().prefs.set(db, profile_id, INTROS, bool(on))
-
-
-def watch_data(db, video):
-    """What the watch page's data gets: whether this profile skips intros by itself. The player saves it as it
-    saves every preference (`POST /preferences`, the key `skips.intros`)."""
-    profile_id = ctx().profile_id
-    return {"skip_intros": skip_intros(db, profile_id) if profile_id is not None else False}
-
-
-def api_blueprint():
-    """`PUT /api/v1/me/skip-intros`, under the API (its token sign-in and JSON errors)."""
-    from sanjuro.plugin_api.web import api_error as error, api_viewer_required as viewer_required
-
-    api = Blueprint("skips", __name__)
-
-    @api.put("/me/skip-intros")
-    @viewer_required
-    def skip_intros_api():
-        """`{"on": true | false}` → `{"skip_intros"}`: skip an episode's intro by itself, on every device, for the
-        profile watching. Shorthand for `PATCH /me/preferences` with `skips.intros`."""
-        body = request.get_json(silent=True)
-        if not isinstance(body, dict) or not isinstance(body.get("on"), bool):
-            return error(400, "bad_request", "on is true or false.")
-        set_skip_intros(ctx().profile_id, body["on"])
-        return jsonify(skip_intros=body["on"])
-
-    return api

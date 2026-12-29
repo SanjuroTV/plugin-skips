@@ -12,13 +12,13 @@ Sanjuro’s docs/plans/2026-12-07-23-24-06-skip-intro-and-credits.md.
 - `web`, `backup`: its pages and how its jobs are shown, its part of a backup.
 """
 
-from sanjuro.plugin_api import BackupSection, Event, NavItem, Plugin, Pref, Queue, Read, Scan, Slot, Walk, Weight
+from sanjuro.plugin_api import BackupSection, Event, NavItem, Plugin, Queue, Read, Scan, Slot, Walk, Weight
 
 from . import models  # noqa: F401  (its tables, for the metadata)
 
 NAME = "skips"
 # The release: `v` and this is its tag.
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 
 def ctx():
@@ -42,12 +42,6 @@ def _blueprint():
     return bp
 
 
-def _api():
-    from .web import api_blueprint
-
-    return api_blueprint()
-
-
 def _slot(name):
     def run(ctx, db, **page):
         from . import web
@@ -55,12 +49,6 @@ def _slot(name):
         return getattr(web, name)(db, **page)
 
     return run
-
-
-def _watch(ctx, db, video):
-    from . import web
-
-    return web.watch_data(db, video)
 
 
 def _segments(ctx, db, videos):
@@ -134,7 +122,7 @@ PLUGIN = Plugin(
     version=VERSION,
     description="Finds where each episode's opening titles and end credits are, so players can skip them.",
     in_short={"files": "Listens to each episode’s sound, to find the opening titles and credits.", "programs": "ffmpeg."},
-    api="1.1",
+    api="1.4",
     license="Apache-2.0",
     package=__name__,
     tables=("skip_marks", "skip_series"),
@@ -164,10 +152,7 @@ PLUGIN = Plugin(
         Slot("video_edit", "skips/_video.html", _slot("video_section"), "A panel on an episode's edit page"),
         Slot("series_edit", "skips/_series.html", _slot("series_section"), "A panel on a series' edit page"),
     ),
-    page_data={"watch": _watch},
     provides={"segments": _segments},
     backup=BackupSection(1, _export, _replace, "the marks found or set by hand, and the series it skips"),
     blueprint=_blueprint,
-    api_blueprint=_api,
-    prefs=(Pref("intros", "switch", False, "Skip intros", "Jump past an episode's opening titles by itself."),),
 )
